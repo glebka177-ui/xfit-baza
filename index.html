@@ -829,8 +829,10 @@ exports.init = init;
                 replaceHtmlCallback: function (html) {
                     // Omit club operations from navigation while retaining its reference records.
                     const originalStages = 'const STAGES = ["A1","A2","A3","A4","A5","A6","CLUB","PM","ALL"];';
-                    const visibleStages = 'const STAGES = ["A1","A2","A3","A4","A5","A6","PM","ALL"];';
-                    document.write(html.replace(originalStages, visibleStages));
+                    const visibleStages = 'const STAGES = ["A1","A2","A3","A4","A5","A6"];';
+                    const visibleHtml = html.replace(originalStages, visibleStages)
+                        .replace('if (a === "PM") return', 'if (STAGES.includes(a) && a === "PM") return');
+                    document.write(visibleHtml);
                     document.close();
                 },
                 clearLocalStorageCallback: null,
