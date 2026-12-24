@@ -65,6 +65,22 @@ export function updateOperationsData(data) {
     else record.audience = allowed.join(",");
   }
   data.regs.voiceRobotMonthly = { ...analytics };
+  const reactivation = Object.values(data.regs).find(record => record.code === "A6.1");
+  if (reactivation?.text) {
+    const blocks = reactivation.text.split(/(?=^## )/m);
+    const scriptBlocks = blocks.filter(block => /^## (Звонок менеджера|Голосовой робот)/.test(block));
+    scriptBlocks.forEach((text, index) => {
+      const title = text.split("\n", 1)[0].replace(/^## /, "");
+      data.scripts["reactivation-" + index] = {
+        stage: "A6", code: "С-A6." + (index + 1), title, channel: "Звонок", status: reactivation.status,
+        when: index ? "Автоматическая волна после приёмки A5, проверки воронки, согласий и контрольной группы" : "Тёплый сегмент 11–30 дней",
+        text
+      };
+    });
+    reactivation.text = blocks.filter(block => !scriptBlocks.includes(block)).join("")
+      .replace("по сценарию звонка ниже", "по сценарию на вкладке «Скрипты»");
+  }
+
   const entry = data.scripts.reg60;
   const retention = data.scripts.reg61;
   if (entry && retention) {
@@ -126,7 +142,7 @@ function viewTrainers() {
 }
 
 export function updateOperationsViews(html, publishedAt) {
-  return renamePosition(html)
+  return replaceReferences(renamePosition(html))
     .replace('["regs","Регламенты"],', '["regs","Регламенты"],["scripts","Скрипты"],')
     .replace('regs:["regs"],control:', 'regs:["regs"],scripts:["scripts"],control:')
     .replace(/ && !\(id === "(?:A5|CLUB)" && k === "scripts"\)/g, '')

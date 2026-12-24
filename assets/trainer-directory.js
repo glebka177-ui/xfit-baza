@@ -34,15 +34,21 @@ export function prepareTrainerDirectory(key) {
   label.append(file);
   const status = document.createElement("div");
   status.setAttribute("role", "status");
-  panel.append(label, status);
+  const paste = document.createElement("textarea");
+  paste.rows = 2;
+  paste.placeholder = "Вставьте локальный JSON для шифрования";
+  paste.setAttribute("aria-label", paste.placeholder);
+  const seal = document.createElement("button");
+  seal.type = "button";
+  seal.className = "btn";
+  seal.textContent = "Зашифровать вставленные данные";
+  panel.append(label, paste, seal, status);
   const view = document.getElementById("view");
   if (!view) return;
   view.before(panel);
-  file.addEventListener("change", async () => {
-    const source = file.files[0];
-    if (!source) return;
+  async function encryptJson(json) {
     try {
-      const data = JSON.parse(await source.text());
+      const data = JSON.parse(json);
       if (!Array.isArray(data.audit) || !Array.isArray(data.roster?.records)) {
         throw new Error("Некорректный формат справочника.");
       }
@@ -63,5 +69,15 @@ export function prepareTrainerDirectory(key) {
     } catch (error) {
       status.textContent = error.message || "Не удалось подготовить справочник.";
     }
+  }
+  file.addEventListener("change", async () => {
+    const source = file.files[0];
+    if (source) await encryptJson(await source.text());
+    file.value = "";
+  });
+  seal.addEventListener("click", async () => {
+    const json = paste.value;
+    paste.value = "";
+    if (json) await encryptJson(json);
   });
 }
