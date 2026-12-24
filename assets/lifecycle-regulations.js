@@ -1,3 +1,5 @@
+import { updateOperationsData, updateOperationsViews } from "./lifecycle-operations.js";
+
 const snapshotTag = /(<script\b(?=[^>]*\bid="snapshot")[^>]*>)([\s\S]*?)(<\/script\s*>)/i;
 const appCases = {
   "а": "тренерского приложения",
@@ -94,13 +96,13 @@ function roleRegulationGroups(regulations, renderCard = regCard) {
   const groups = new Map();
   const defaultGroups = {
     tr: "Тренер",
-    upr: "Управляющий клубом",
+    upr: "Территориальный менеджер",
     "network-admin": "Администратор сети",
     "unassigned": "Регламенты без назначенной должности",
   };
   for (const regulation of regulations) {
     const roleIds = new Set(String(regulation.audience || "").split(",").map(value => value.trim()).filter(Boolean));
-    if (["A3.1", "A3.9"].includes(regulation.code)) roleIds.add("network-admin");
+    if (regulation.code === "A3.9") roleIds.add("network-admin");
     if (!roleIds.size) roleIds.add("unassigned");
     for (const id of roleIds) {
       if (!groups.has(id)) groups.set(id, []);
@@ -131,16 +133,18 @@ function updateViews(html) {
       roleRegulationGroups.toString() + "\n" + registryCard.toString() + "\nfunction regCard(r){");
 }
 
-export function updateLifecycleHtml(html) {
+export function updateLifecycleHtml(html, publishedAt, trainers) {
   const match = snapshotTag.exec(html);
   if (!match) throw new Error("Снимок базы не найден.");
   const [whole, open, json, close] = match;
-  const snapshot = JSON.stringify(updateSnapshot(JSON.parse(json))).replaceAll("<", "\\u003c");
+  const snapshot = JSON.stringify(updateOperationsData(updateSnapshot(JSON.parse(json)))).replaceAll("<", "\\u003c");
   const head = html.slice(0, match.index);
-  const tail = updateViews(html.slice(match.index + whole.length));
+  const tail = updateOperationsViews(updateViews(html.slice(match.index + whole.length)), publishedAt);
   if (!tail.includes('list.length ? roleRegulationGroups(list)') ||
       !tail.includes('case "regs": h += list.length ? roleRegulationGroups(list,')) {
     throw new Error("Не найдены разделы регламентов.");
   }
-  return head + open + snapshot + close + tail;
+  const directory = trainers ? '<script id="trainer-directory-data" type="application/json">'
+    + JSON.stringify(trainers).replaceAll("<", "\\u003c") + '</script>' : "";
+  return head + open + snapshot + close + directory + tail;
 }
