@@ -854,15 +854,15 @@ exports.init = init;
                     let directoryKey;
                     let trainers = null;
                     try {
-                        directory = await import("/assets/trainer-directory.js");
+                        directory = await import("/assets/trainer-directory.js?v=2");
                         directoryKey = await directory.deriveTrainerKey(hashedPassword);
                         trainers = await directory.loadTrainerDirectory(directoryKey);
                     } catch (error) {
                         console.error("Справочник тренеров недоступен.", error);
                     }
                     try {
-                        const { updateLifecycleHtml } = await import("/assets/lifecycle-regulations.js");
-                        revisedHtml = updateLifecycleHtml(visibleHtml, "24.12.2026, 17:36 МСК", trainers);
+                        const { updateLifecycleHtml } = await import("/assets/lifecycle-regulations.js?v=2");
+                        revisedHtml = updateLifecycleHtml(visibleHtml, "24.12.2026, 17:38 МСК", trainers);
                     } catch (error) {
                         console.error("Не удалось применить обновление базы.", error);
                     }
