@@ -131,13 +131,14 @@ function viewTrainers() {
   if (!data) return h + '<div class="note">Данные справочника ещё не загружены.</div>';
   const {audit, roster} = JSON.parse(data.textContent);
   if (!registry) {
-    return h + '<div class="doclist">' + audit.map(record =>
+    return h + '<p class="note">Заполненных аудитов: ' + audit.filter(record => record.title !== "Сводка").length + '</p><div class="doclist">' + audit.map(record =>
       `<details class="doc"><summary><span class="t">${esc(record.title)}</span></summary><div class="tablewrap"><table><tbody>${record.rows.map(row => "<tr>" + row.map(value => "<td>" + esc(value) + "</td>").join("") + "</tr>").join("")}</tbody></table></div></details>`
     ).join("") + '</div>';
   }
-  return h + '<div class="tablewrap"><table><thead><tr>' + roster.headers.map(label => "<th>" + esc(label) + "</th>").join("") + '</tr></thead><tbody>'
+  return h + '<p class="note">Записей в реестре: ' + roster.records.length
+    + ' · С фото: ' + roster.records.filter(record => record.photo).length + '</p><div class="tablewrap"><table><thead><tr>' + roster.headers.map(label => "<th>" + esc(label) + "</th>").join("") + '</tr></thead><tbody>'
     + roster.records.map(record => "<tr>" + record.values.map((value, i) => i === roster.photoIndex && record.photo
-      ? '<td><img loading="lazy" width="72" height="72" style="object-fit:cover;border-radius:6px" alt="" src="' + esc(record.photo) + '"></td>'
+      ? '<td><img loading="lazy" width="72" height="72" style="object-fit:cover;border-radius:6px" alt="Фото тренера" src="' + esc(record.photo) + '"></td>'
       : "<td>" + esc(value) + "</td>").join("") + "</tr>").join("") + '</tbody></table></div>';
 }
 

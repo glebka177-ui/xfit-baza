@@ -1,4 +1,4 @@
-import { updateOperationsData, updateOperationsViews } from "./lifecycle-operations.js?v=2";
+import { updateOperationsData, updateOperationsViews } from "./lifecycle-operations.js?v=3";
 
 const snapshotTag = /(<script\b(?=[^>]*\bid="snapshot")[^>]*>)([\s\S]*?)(<\/script\s*>)/i;
 const appCases = {
