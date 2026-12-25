@@ -1,4 +1,5 @@
-import { updateOperationsData, updateOperationsViews } from "./lifecycle-operations.js?v=4";
+import { updatePaymentsData, updatePaymentsViews } from "./lifecycle-payments.js?v=1";
+import { updateOperationsData, updateOperationsViews } from "./lifecycle-operations.js?v=5";
 
 const snapshotTag = /(<script\b(?=[^>]*\bid="snapshot")[^>]*>)([\s\S]*?)(<\/script\s*>)/i;
 const appCases = {
@@ -135,9 +136,9 @@ export function updateLifecycleHtml(html, publishedAt, trainers) {
   const match = snapshotTag.exec(html);
   if (!match) throw new Error("Снимок базы не найден.");
   const [whole, open, json, close] = match;
-  const snapshot = JSON.stringify(updateOperationsData(updateSnapshot(JSON.parse(json)))).replaceAll("<", "\\u003c");
+  const snapshot = JSON.stringify(updatePaymentsData(updateOperationsData(updateSnapshot(JSON.parse(json))))).replaceAll("<", "\\u003c");
   const head = html.slice(0, match.index);
-  const tail = updateOperationsViews(updateViews(html.slice(match.index + whole.length)), publishedAt);
+  const tail = updatePaymentsViews(updateOperationsViews(updateViews(html.slice(match.index + whole.length)), publishedAt));
   if (!tail.includes('list.length ? roleRegulationGroups(list)') ||
       !tail.includes('case "regs": h += list.length ? roleRegulationGroups(list,')) {
     throw new Error("Не найдены разделы регламентов.");
