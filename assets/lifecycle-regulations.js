@@ -1,4 +1,4 @@
-import { updateOperationsData, updateOperationsViews } from "./lifecycle-operations.js?v=3";
+import { updateOperationsData, updateOperationsViews } from "./lifecycle-operations.js?v=4";
 
 const snapshotTag = /(<script\b(?=[^>]*\bid="snapshot")[^>]*>)([\s\S]*?)(<\/script\s*>)/i;
 const appCases = {
@@ -97,12 +97,10 @@ function roleRegulationGroups(regulations, renderCard = regCard) {
   const defaultGroups = {
     tr: "Тренер",
     upr: "Территориальный менеджер",
-    "network-admin": "Администратор сети",
     "unassigned": "Регламенты без назначенной должности",
   };
   for (const regulation of regulations) {
     const roleIds = new Set(String(regulation.audience || "").split(",").map(value => value.trim()).filter(Boolean));
-    if (regulation.code === "A3.9") roleIds.add("network-admin");
     if (!roleIds.size) roleIds.add("unassigned");
     for (const id of roleIds) {
       if (!groups.has(id)) groups.set(id, []);
@@ -110,10 +108,10 @@ function roleRegulationGroups(regulations, renderCard = regCard) {
     }
   }
   const label = id => defaultGroups[id] || role(id)?.name || roleShort(id);
-  const preferred = ["tr", "upr", "network-admin"];
+  const preferred = ["tr", "upr"];
   const priority = id => id === "unassigned" ? preferred.length + 1 : (preferred.includes(id) ? preferred.indexOf(id) : preferred.length);
   const ordered = [...groups].sort(([a], [b]) => priority(a) - priority(b) || label(a).localeCompare(label(b), "ru"));
-  return ordered.map(([id, list]) => `<section class="section" data-regulation-role="${esc(id)}"><div class="sechead"><h2>${esc(label(id))}</h2></div><div class="doclist">${list.map(renderCard).join("")}</div></section>`).join("");
+  return ordered.map(([id, list]) => `<section class="section" data-regulation-role="${esc(id)}"><div class="sechead"><h2>${esc(label(id))}</h2></div><div class="doclist">${list.slice().sort((a, b) => a.code.localeCompare(b.code, "ru", {numeric: true})).map(renderCard).join("")}</div></section>`).join("");
 }
 
 function registryCard(regulation) {

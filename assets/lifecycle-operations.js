@@ -1,3 +1,5 @@
+import { applyRetentionRevision } from "./lifecycle-retention.js?v=1";
+
 const transitions = {
   "A3.6": "С-A3.1",
   "A4.3": "С-A4.1",
@@ -37,8 +39,8 @@ function renamePosition(value) {
 
 function replaceReferences(value) {
   return value.replace(/(?<![А-Яа-я\w])(?:A3\.6|A4\.3|A5\.[234])(?!\d)/g, code => transitions[code])
-    .replace(/A5\.1\b/g, "«Управление и контроль» A5")
-    .replace(/(?:регламент[а-яё]*\s+)?(?:\(?A3\.1\)?)(?!\d)/gi, "тренерское приложение")
+    .replace(/(?<![СC]-)A5\.1\b/g, "«Управление и контроль» A5")
+    .replace(/(?:регламент[а-яё]*\s+)?(?<![СC]-)(?:\(?A3\.1\)?)(?!\d)/gi, "тренерское приложение")
     .replace(/(тренерск[а-яё]+ приложени[а-яё]+)(?:\s*[:—-]?\s*(?:\(тренерское приложение\)|тренерское приложение))+/gi, "$1");
 }
 
@@ -57,8 +59,12 @@ export function updateOperationsData(data) {
       continue;
     }
     const roles = String(record.audience || "").split(",").map(value => value.trim()).filter(Boolean);
-    let allowed = roles.filter(id => id !== "integ" && id !== "twin"
+    let allowed = roles.filter(id => id !== "integ" && id !== "twin" && id !== "owner"
       && (id !== "rop" || record.code === "A3.5"));
+    if (record.code === "A3.9") {
+      allowed = ["upr"];
+      record.title = "Настройка тренерского приложения — инструкция территориального менеджера";
+    }
     if (record.code === "A3.7") allowed = allowed.filter(id => id !== "upr" && id !== "trs");
     if (record.code === "A3.8") allowed = [...new Set([...allowed, "upr", "trs"])];
     if (roles.length && !allowed.length) delete data.regs[id];
@@ -79,13 +85,6 @@ export function updateOperationsData(data) {
     });
     reactivation.text = blocks.filter(block => !scriptBlocks.includes(block)).join("")
       .replace("по сценарию звонка ниже", "по сценарию на вкладке «Скрипты»");
-  }
-
-  const entry = data.scripts.reg60;
-  const retention = data.scripts.reg61;
-  if (entry && retention) {
-    const intro = retention.text.match(/^### Начало для новичка[^\n]*\n([\s\S]*?)(?=^#{2,3}\s|$)/m)?.[1]?.trim();
-    if (intro) entry.text += "\n\n## Начало звонка «Марии» для новичка\n" + intro;
   }
 
   for (const [id, risk] of Object.entries(data.risks)) {
@@ -117,6 +116,26 @@ export function updateOperationsData(data) {
           .replace(/«Не удалось связаться»: карточка уходит территориальному менеджеру\./gi,
             "«Не удалось связаться»: тренер фиксирует этот итог в карточке.")
           .replace(/,?\s*если очередь исчерпана или клиент не ответил/gi, ", только если заявка не распределена автоматически");
+      }
+    }
+  }
+  applyRetentionRevision(data);
+  const renameNetworkAdministrator = value => value.replace(/администратор(ом|ами|ов|ам|а|у|е|ы)? сети/gi,
+    (match, ending) => {
+      const replacement = {"": "территориальный менеджер", а: "территориального менеджера", у: "территориальному менеджеру",
+        ом: "территориальным менеджером", е: "территориальном менеджере", ы: "территориальные менеджеры",
+        ов: "территориальных менеджеров", ам: "территориальным менеджерам", ами: "территориальными менеджерами"}[ending?.toLowerCase() || ""];
+      return /^[А-ЯЁ]/.test(match) ? replacement[0].toUpperCase() + replacement.slice(1) : replacement;
+    });
+  for (const [collection, records] of Object.entries(data)) {
+    if (collection === "changelog") continue;
+    for (const [id, record] of Object.entries(records)) {
+      for (const [key, value] of Object.entries(record)) {
+        if (typeof value !== "string" || ["id", "code"].includes(key)) continue;
+        record[key] = renameNetworkAdministrator(value).replace(/регламент (С-A[3-6]\.\d+)/gi, "скрипт $1");
+        if (collection === "steps" && id === "A3-s06") {
+          record[key] = record[key].replace(/\(скрипт С-A3\.1\.(?!\d)/g, "(скрипт С-A3.1).");
+        }
       }
     }
   }
@@ -157,6 +176,9 @@ export function updateOperationsViews(html, publishedAt) {
       'function table(col, list, cols, opts = {}){\n  cols = cols.filter(c => c.label !== "Норма" && (col !== "risks" || c.k !== "status"));')
     .replace('if (sch.fields.some(x => x.k === "status")) h += sel', 'if (col !== "risks" && sch.fields.some(x => x.k === "status")) h += sel')
     .replaceAll('level:"Неделя"', 'level:"Месяц"')
+    .replaceAll('class="script" style="grid-column:1/-1">${esc(s.text)}', 'class="regbody" style="grid-column:1/-1">${regMd(s.text)}')
+    .replaceAll(" по стандарту ДИ (Общ.6)", "")
+    .replaceAll('c.label !== "Норма"', 'c.k !== "norm"')
     .replaceAll("формула, норма и ответственный", "формула и ответственный")
     .replaceAll("Территориальный менеджер подключается, если очередь исчерпана или клиент не ответил.",
       "Территориальный менеджер подключается только к карточке «Не распределена» и назначает тренера вручную.")
